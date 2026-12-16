@@ -33,10 +33,6 @@ jobs:
           ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
-          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
-          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
-          TWILIO_FROM: ${{ secrets.TWILIO_FROM }}
-          ALERT_PHONE: ${{ secrets.ALERT_PHONE }}
       - uses: actions/cache/save@v4
         if: always() && steps.before.outcome == 'success' && hashFiles('stock.json') != steps.before.outputs.hash
         with:

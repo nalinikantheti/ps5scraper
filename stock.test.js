@@ -18,18 +18,33 @@ test('rendered purchase controls and ambiguous pages', async t => {
   }
 });
 
-test('retry only failed channel and reset on sellout', async () => {
-  let state = [], emails = 0, texts = 0;
-  const channels = {
-    email() { emails++; },
-    sms() { if (!texts++) throw Error(); }
-  };
-  const run = available => notify(available, [...state], channels, s => state = [...s]);
-  await assert.rejects(run(true), /sms/);
-  await run(true);
-  await run(true);
-  assert.deepEqual([emails, texts], [1, 2]);
-  await run(false);
-  await run(true);
-  assert.deepEqual([emails, texts], [2, 3]);
+test('six-hour reminders, immediate restock and reset', async () => {
+  const hour = 3600000;
+  let state = {};
+  const messages = [];
+  async function run(stock, hours) {
+    state = await notify(stock, state, kind => messages.push(kind), hours * hour);
+  }
+  await run(false, 0);
+  await run(false, 5.99);
+  assert.deepEqual(messages, []);
+  await run(false, 6);
+  await run(false, 7);
+  await run(false, 12);
+  await assert.rejects(run(null, 18));
+  await run(true, 18);
+  await run(true, 25);
+  await run(false, 26);
+  await run(true, 27);
+  assert.deepEqual(messages, ['reminder', 'reminder', 'restock', 'restock']);
+});
+
+test('failed sends leave both types of alert eligible for retry', async () => {
+  for (const stock of [true, false]) {
+    const state = { due: 0 };
+    await assert.rejects(notify(stock, state, () => { throw Error(); }));
+    let sent = 0;
+    await notify(stock, state, () => sent++);
+    assert.equal(sent, 1);
+  }
 });

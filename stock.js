@@ -37,23 +37,16 @@ export async function check() {
   }
 }
 
-export async function notify(available, sent, channels, save) {
-  if (!available) {
-    if (sent.length) save([]);
-    return;
+export const interval = 6 * 60 * 60 * 1000;
+
+export async function notify(available, state, send, now = Date.now()) {
+  if (available === true) {
+    if (!state.alerted) await send('restock');
+    return { alerted: true };
   }
-  const failed = [];
-  await Promise.all(Object.entries(channels).map(async ([name, send]) => {
-    if (sent.includes(name)) return;
-    try {
-      await send();
-    } catch {
-      failed.push(name);
-      return;
-    }
-    sent.push(name);
-    save(sent);
-    console.log(name, 'accepted by provider');
-  }));
-  if (failed.length) throw Error('Check credentials and provider logs for ' + failed.join(', '));
+  if (available !== false) throw Error('Unknown stock status');
+  if (state.due == null) return { due: now + interval };
+  if (now < state.due) return state;
+  await send('reminder');
+  return { due: now + interval };
 }

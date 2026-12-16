@@ -23,9 +23,10 @@ jobs:
         env:
           VALUE: ${{ secrets.GMAIL_APP_PASSWORD }}
         run: test -n "$VALUE"
-      - name: Send test through Gmail
+      - name: Simulate sellout, restock and repeat check with one Gmail alert
         env:
           ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-        run: node monitor.js --test-email
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node monitor.js --simulate
