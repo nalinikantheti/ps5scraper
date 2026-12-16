@@ -1,0 +1,1 @@
+{"name":"ps5scraper","private":true,"type":"module","scripts":{"test":"node --test","check":"node monitor.js --check","start":"node monitor.js"},"dependencies":{"nodemailer":"^10.6.7","playwright":"^1.66.0"},"engines":{"node":">=24"}}

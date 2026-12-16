@@ -1,0 +1,17 @@
+# PS5 Direct stock alerts
+
+Watches the US refurbished PS5 Digital Slim bundle with a Cosmic Red controller. The first positive check sends the product link immediately to each configured channel. An explicit sellout resets alerts. Unrecognized pages fail the check and preserve state. Check the live page before relying on the selectors in stock.js.
+
+## GitHub Actions
+
+1. Add repository secrets under Settings → Secrets and variables → Actions → New repository secret. Keep all values out of Git.
+   - ALERT_EMAIL is the recipient Gmail address. GMAIL_APP_PASSWORD is a Google app password for that account (requires two-step verification). To send from a different Gmail account also set GMAIL_USER.
+   - ALERT_PHONE is the destination in international format (+1 followed by ten digits). TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM come from Twilio. Use an SMS-enabled sender approved for US messaging. Trial accounts may require a verified recipient. SMS charges apply and the link spans multiple segments.
+2. Put the files including .github/workflows/watch.yml on the default branch and enable Actions. Run PS5 stock manually from Actions and confirm both channels are enabled and the reported status matches the store. A live run can send alerts.
+3. Review failed runs for blocked pages or provider errors. A channel with incomplete settings is omitted. Provider acceptance does not guarantee delivery.
+
+The schedule requests a run every five minutes. GitHub can delay or drop runs and disable inactive public schedules after 60 days. Budget for around 8,640 runs per 30 days in private repositories. Cache eviction can repeat an alert. Use only one scheduler.
+
+## Always-on machine
+
+With Node 24 run `npm ci` and `npx playwright install --with-deps chromium`, or set CHROME_PATH to an installed Chrome or Chromium executable instead of downloading a browser. Run `npm test` for offline checks and `npm run check` for a live check without sending. Supply the same settings in a private .env file and run `npm start` for five-minute polling. Keep the process running and retain stock.json between restarts. The machine needs access to PlayStation Direct, smtp.gmail.com and api.twilio.com.
