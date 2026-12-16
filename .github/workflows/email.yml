@@ -1,0 +1,31 @@
+name: Test PS5 email
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  email:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Check ALERT_EMAIL
+        env:
+          VALUE: ${{ secrets.ALERT_EMAIL }}
+        run: test -n "$VALUE"
+      - name: Check GMAIL_APP_PASSWORD
+        if: success() || failure()
+        env:
+          VALUE: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: test -n "$VALUE"
+      - name: Send test through Gmail
+        env:
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: node monitor.js --test-email

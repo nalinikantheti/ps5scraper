@@ -4,8 +4,9 @@ import { check, notify, url } from './stock.js';
 
 if (existsSync('.env')) process.loadEnvFile();
 const env = process.env;
-const subject = 'In stock: refurbished PS5 Digital Slim + Cosmic Red DualSense';
-const text = subject + '\n' + url;
+const testEmail = process.argv.includes('--test-email');
+const subject = testEmail ? '[TEST] PS5 stock alerts' : 'In stock: refurbished PS5 Digital Slim + Cosmic Red DualSense';
+const text = testEmail ? 'Your email alert test worked. Stock availability was not checked.' : subject + '\n' + url;
 const channels = {};
 if (env.ALERT_EMAIL && env.GMAIL_APP_PASSWORD) {
   channels.email = async () => {
@@ -14,7 +15,8 @@ if (env.ALERT_EMAIL && env.GMAIL_APP_PASSWORD) {
       service: 'gmail', auth: { user, pass: env.GMAIL_APP_PASSWORD },
       connectionTimeout: 15000, socketTimeout: 20000
     });
-    await mail.sendMail({ from: user, to: env.ALERT_EMAIL, subject, text });
+    const result = await mail.sendMail({ from: user, to: env.ALERT_EMAIL, subject, text });
+    if (!result.accepted.length) throw Error('Recipient rejected');
   };
 }
 const sid = env.TWILIO_ACCOUNT_SID;
@@ -45,7 +47,12 @@ async function run() {
 }
 if (!dry && !Object.keys(channels).length) throw Error('No alerts configured. See README.md');
 if (!dry) console.log('Enabled alerts', Object.keys(channels));
-if (once || dry) await run();
+if (testEmail) {
+  if (!channels.email) throw Error('Missing email settings');
+  try { await channels.email(); } catch (error) {
+    throw Error('Test email failed ' + (error.code || 'delivery error'));
+  }
+} else if (once || dry) await run();
 else {
   while (true) {
     const start = Date.now();
