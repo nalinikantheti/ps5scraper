@@ -9,7 +9,7 @@ concurrency: ps5-stock
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 14
     env:
       CHROME_PATH: /usr/bin/google-chrome
     steps:
@@ -27,7 +27,7 @@ jobs:
           restore-keys: stock-v1-
       - id: before
         run: echo "hash=${{ hashFiles('stock.json') }}" >> "$GITHUB_OUTPUT"
-      - run: node monitor.js --once
+      - run: node monitor.js --window
         id: stock
         env:
           ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
@@ -38,9 +38,9 @@ jobs:
         with:
           path: stock.json
           key: stock-v1-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Bundle in stock
+      - name: Last check in stock
         if: always() && steps.stock.outputs.available == 'true'
         run: echo "In stock"
-      - name: Bundle unavailable
+      - name: Last check unavailable
         if: always() && steps.stock.outputs.available == 'false'
         run: echo "Unavailable"

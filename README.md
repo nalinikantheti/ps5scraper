@@ -13,10 +13,12 @@ The schedule requests a run every five minutes. GitHub can delay or drop runs an
 
 ## Always-on machine
 
-With Node 24 run `npm ci` and `npx playwright install --with-deps chromium`, or set CHROME_PATH to an installed Chrome or Chromium executable instead of downloading a browser. Run `npm test` for offline checks and `npm run check` for a live check without sending. Supply the same settings in a private .env file and run `npm start` for five-minute polling. Keep the process running and retain stock.json between restarts. The machine needs access to PlayStation Direct, smtp.gmail.com and api.twilio.com.
+With Node 24 run `npm ci` and `npx playwright install --with-deps chromium`, or set CHROME_PATH to an installed Chrome or Chromium executable instead of downloading a browser. Run `npm test` for offline checks and `npm run check` for a live check without sending. Supply the same settings in a private .env file and run `npm start` for 30-second polling. Keep the process running and retain stock.json between restarts. The machine needs access to PlayStation Direct, smtp.gmail.com and api.twilio.com.
 
 ## Timing and simulation
 
 The first confirmed sellout starts a six-hour timer. The first successful unavailable check at or after the deadline sends a reminder and starts another six hours. Availability takes priority and stops reminders until the next sellout. Failed checks never send status updates. Cache loss can restart the timer.
 
 Run Test PS5 email in Actions to render a synthetic sellout followed by two buyable pages. This sends one labeled simulation email and never reads or changes production state.
+
+Each GitHub job checks every 30 seconds for up to ten minutes. Runs are serialized. Scheduler delays can leave gaps. The final status step shows the last successful check. Each positive transition triggers email immediately during the job.

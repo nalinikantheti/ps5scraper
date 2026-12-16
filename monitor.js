@@ -75,9 +75,18 @@ else if (simulate) await simulateRestock();
 else if (process.argv.includes('--test-email')) await send('test');
 else if (process.argv.includes('--once')) await run();
 else {
-  while (true) {
+  const deadline = process.argv.includes('--window') ? Date.now() + 600000 : Infinity;
+  let failures = 0;
+  while (Date.now() < deadline) {
     const start = Date.now();
-    try { await run(); } catch (error) { console.error(error.message); }
-    await new Promise(resolve => setTimeout(resolve, Math.max(1000, start + 300000 - Date.now())));
+    try {
+      await run();
+      failures = 0;
+    } catch (error) {
+      console.error(error.message);
+      if (++failures >= 3 && Number.isFinite(deadline)) throw error;
+    }
+    if (start + 30000 >= deadline) break;
+    await new Promise(resolve => setTimeout(resolve, Math.max(1000, start + 30000 - Date.now())));
   }
 }

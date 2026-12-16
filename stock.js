@@ -11,6 +11,19 @@ export async function classify(page) {
   if (!['refurbished', 'digital', 'slim', 'cosmic red'].every(word =>
     title.toLowerCase().includes(word))) throw Error('Unexpected product title');
 
+  // Sony repeats the bundle control in the hero and sticky purchase bar.
+  const target = page.locator('button.add-to-cart[data-product-code="1000057264"]');
+  if (await target.count()) {
+    const buyable = await target.evaluateAll(buttons => buttons.some(button =>
+      button.getClientRects().length && getComputedStyle(button).visibility === 'visible'
+      && !button.matches(':disabled,[aria-disabled="true"]')));
+    const sold = await page.locator('.button-placeholder')
+      .filter({ has: target }).locator('.out-stock-wrpr:visible').count();
+    if (buyable && !sold) return true;
+    if (!buyable && sold) return false;
+    if (buyable) throw Error('Conflicting bundle controls');
+  }
+
   const main = page.locator('main:visible').first();
   const area = await main.count() ? main : page.locator('body');
   const text = (await area.innerText()).split(/you may also like|related products|frequently bought together/i)[0];
@@ -18,7 +31,7 @@ export async function classify(page) {
   const buttons = area.getByRole('button', { name: /^add to (cart|basket)$/i });
   const buy = await buttons.count() === 1 && await buttons.first().isVisible()
     && await buttons.first().isEnabled() && /add to (cart|basket)/i.test(text);
-  if (buy && !unavailable) return true;
+  if (buy && !unavailable && !(await target.count())) return true;
   if (unavailable && !buy) return false;
   throw Error('Missing or conflicting purchase controls');
 }

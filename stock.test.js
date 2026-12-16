@@ -8,6 +8,13 @@ test('rendered purchase controls and ambiguous pages', async t => {
   const page = await browser.newPage();
   const title = '<h1>Certified Refurbished PS5 Digital Slim + Cosmic Red</h1>';
   const buy = '<button>Add to Cart</button>';
+  const bundle = '<button data-product-code="1000057264" class="add-to-cart">Add to Cart</button>';
+  const other = bundle.replace('1000057264', 'other');
+  await page.setContent(title + bundle + bundle + other + 'Currently unavailable');
+  assert.equal(await classify(page), true);
+  await page.setContent(title + '<div class="button-placeholder"><div class="out-stock-wrpr">Currently Unavailable</div>' +
+    bundle.replace('<button', '<button hidden') + '</div>' + other);
+  assert.equal(await classify(page), false);
   await page.setContent(title + buy);
   assert.equal(await classify(page), true);
   await page.setContent(title + 'Currently Unavailable<button disabled>Add to Cart</button>');
