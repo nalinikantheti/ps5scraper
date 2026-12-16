@@ -34,6 +34,7 @@ const dry = process.argv.includes('--check') || (once && !Object.keys(channels).
 if (dry) console.log('Check only. Notifications disabled.');
 async function run() {
   const available = await check();
+  if (env.GITHUB_OUTPUT) writeFileSync(env.GITHUB_OUTPUT, `available=${available}\n`, { flag: "a" });
   console.log(new Date().toISOString(), available ? 'In stock' : 'Unavailable');
   if (dry) return;
   const sent = existsSync('stock.json') ? JSON.parse(readFileSync('stock.json')) : [];

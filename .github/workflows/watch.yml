@@ -28,6 +28,7 @@ jobs:
       - id: before
         run: echo "hash=${{ hashFiles('stock.json') }}" >> "$GITHUB_OUTPUT"
       - run: node monitor.js --once
+        id: stock
         env:
           ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
@@ -41,3 +42,9 @@ jobs:
         with:
           path: stock.json
           key: stock-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Bundle in stock
+        if: always() && steps.stock.outputs.available == 'true'
+        run: echo "In stock"
+      - name: Bundle unavailable
+        if: always() && steps.stock.outputs.available == 'false'
+        run: echo "Unavailable"
