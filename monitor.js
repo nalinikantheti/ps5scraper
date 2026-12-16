@@ -1,3 +1,4 @@
+import { restockHtml } from './email.js';
 import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import nodemailer from 'nodemailer';
 import { check, classify, openBrowser, notify, url } from './stock.js';
@@ -19,12 +20,14 @@ async function send(kind) {
     connectionTimeout: 15000, socketTimeout: 20000
   });
   const subject = (simulate ? '[SIMULATION] ' : '') + subjects[kind];
+  const checkedAt = new Date().toISOString();
   const message = simulate || kind === 'test'
     ? 'This is a test. It says nothing about actual stock.'
-    : subjects[kind] + '\nChecked at ' + new Date().toISOString();
+    : subjects[kind] + '\nChecked at ' + checkedAt;
   try {
     const result = await mail.sendMail({
       from: user, to: env.ALERT_EMAIL, subject,
+      html: kind === 'restock' ? restockHtml(simulate, checkedAt) : undefined,
       text: message + '\n\nRefurbished PS5 Digital Slim + Cosmic Red DualSense\n' + url
     });
     if (!result.accepted.length) throw Error();

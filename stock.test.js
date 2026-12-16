@@ -48,3 +48,18 @@ test('failed sends leave both types of alert eligible for retry', async () => {
     assert.equal(sent, 1);
   }
 });
+
+test('restock email button opens the exact bundle page', async t => {
+  const { restockHtml } = await import('./email.js');
+  const { url } = await import('./stock.js');
+  const browser = await openBrowser();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  for (const simulation of [true, false]) {
+    await page.setContent(restockHtml(simulation, '12:00 UTC'));
+    const button = page.getByRole('link', { name: 'BUY IT NOW', exact: true });
+    assert.ok(await button.isVisible());
+    assert.equal(await button.getAttribute('href'), url);
+    assert.equal((await page.innerText('body')).includes('Simulation only'), simulation);
+  }
+});
